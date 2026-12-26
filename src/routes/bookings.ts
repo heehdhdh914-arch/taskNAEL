@@ -7,10 +7,10 @@ import { asyncHandler, HttpError, slotStart, validDate } from '../utils/http';
 const router = Router();
 router.post('/', asyncHandler(async (req: AuthRequest, res) => {
   const { date, hour } = req.body as { date?: unknown; hour?: unknown };
-  if (!validDate(date) || !Number.isInteger(hour) || (hour as number) < 10 || (hour as number) > 23) {
+  if (!validDate(date) || typeof hour !== 'number' || !Number.isInteger(hour) || hour < 10 || hour > 23) {
     throw new HttpError(400, 'Provide a valid date and an integer hour from 10 through 23.');
   }
-  const startAt = slotStart(date, hour as number);
+  const startAt = slotStart(date, hour);
   if (startAt <= new Date()) throw new HttpError(400, 'A past or already started slot cannot be booked.');
   const upcomingCount = await Booking.countDocuments({ userId: req.userId, startAt: { $gt: new Date() } });
   if (upcomingCount >= 2) throw new HttpError(409, 'You already have two upcoming bookings.');
