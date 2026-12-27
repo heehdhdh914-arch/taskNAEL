@@ -39,3 +39,16 @@ Yalnızca admin rolünde yönetim bağlantısı göster. Frontend /admin sayfas�
 Tabloda ad, e-posta, saha başlangıcı (startAt) ve işlemin yapıldığı tarih ve saat (createdAt) yer alsın. user null ise “Kullanıcı bulunamadı” göster. Saat dilimini açıkça yaz. Tarih filtresi ve hour UTC kullanıyor. Türkiye saati gösterilecekse ISO değerlerini Europe/Istanbul ile dönüştür ve gün değişimini hesaba kat. İptal edilen kayıtlar listede yer almaz.
 
 GET /slots yanıtında mine durumundaki saatlerin bookingId alanını DELETE /bookings/:id için kullan. Yönetici şifresini veya Google client secret değerini frontend koduna ekleme.
+
+## Hesap ayarları
+
+Mevcut tasarımı koruyarak /settings ekranını, profil menüsünü, ve rezervasyonlarım sayfasını ekle. API proxy PATCH ve DELETE gövdelerini iletsin. 204 yanıtlarında JSON okumaya çalışma. Bu bölümdeki tüm isteklerde Bearer token gönder.
+
+- GET /auth/me ile dönen user nesnesinde provider ("password" veya "google"), avatarUrl (string veya null), id, name, email ve role var.
+- PATCH /auth/me için {"name":"Ali Yılmaz","avatarUrl":"https://example.org/avatar.jpg"} alanlarından değişenleri gönder. Ad 2–80 karakter. Fotoğraf bağlantısını kaldırmak için null gönder. Yanıttaki user ile profil menüsünü de güncelle. Harici görseli referrerPolicy="no-referrer" ile göster.
+- POST /auth/change-password için {"currentPassword":"...","newPassword":"..."} gönder. Yeni şifre en az 8 karakter, en fazla 72 UTF-8 bayt. İkinci kez yazdırıp eşleşmeyi kontrol et.
+- E-posta adresini tüm hesaplarda salt okunur göster. Google hesaplarında şifre değiştirmeyi gizle. Google ile giriş seçeneğini koru.
+- POST /auth/logout-all ile tüm cihazlardan çık. Normal çıkışta sadece yerel oturumu temizle.
+- DELETE /auth/me öncesi kalıcı silme onayı iste. Şifreli hesap için {"currentPassword":"..."}, Google için aynı hesapla son 5 dakikada alınmış {"credential":"..."} gönder. Admin için silme seçeneğini gizle. 409 gelirse yaklaşan veya devam eden rezervasyonları göster. Bunlar otomatik iptal edilmez.
+- Şifre değişikliği, tüm cihazlardan çıkış ve silme başarılı olunca (204) oturumu temizle ve giriş ekranına yönlendir. 401 oturum geçersiz, 403 doğrulama veya yetki hatası, 409 aktif rezervasyon demek.
+- GET /bookings/me?status=all&page=1&limit=20 ile rezervasyonları listele. status için all, upcoming veya past kullan. Yanıt {page,limit,total,timezone,bookings:[{id,date,hour,startAt,createdAt}]}. Saatleri Europe/Istanbul ile göster. Başlamasına en az iki saat kalan rezervasyonlarda DELETE /bookings/:id kullan. İptal edilen kayıtlar listeden silinir.

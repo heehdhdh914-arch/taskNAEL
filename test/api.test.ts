@@ -63,6 +63,11 @@ test("API", async (t) => {
     return;
   }
   const id = "123456789012345678901234";
+  t.mock.method(
+    User,
+    "findById",
+    async () => new User({ _id: id, role: "user" }),
+  );
   const token = jwt.sign({ role: "admin" }, env.jwtSecret, { subject: id });
   t.mock.method(User, "exists", async (criteria) => {
     assert.deepEqual(criteria, { _id: id, role: "admin" });

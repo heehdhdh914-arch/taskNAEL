@@ -1,11 +1,16 @@
-import { OAuth2Client } from "google-auth-library";
-import { requireAuth, type AuthRequest } from "../middleware/auth";
+import {
+  googleIdentity,
+  session,
+  validPassword,
+  validEmail,
+} from "../utils/identity";
+import settings from "./settings";
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+
 import mongoose from "mongoose";
 import { User } from "../models/User";
-import { env } from "../config/env";
+
 import { asyncHandler, HttpError } from "../utils/http";
 
 const router = Router();
@@ -22,16 +27,12 @@ router.post(
       typeof name !== "string" ||
       name.trim().length < 2 ||
       name.trim().length > 80 ||
-      typeof email !== "string" ||
-      email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-      typeof password !== "string" ||
-      password.length < 8 ||
-      password.length > 128
+      !validEmail(email) ||
+      !validPassword(password)
     ) {
       throw new HttpError(
         400,
-        "Provide a name (2–80 characters), valid email, and password (8–128 characters).",
+        "Provide a name (2–80 characters), valid email, and password (minimum 8 characters, maximum 72 bytes).",
       );
     }
     const normalizedEmail = email.trim().toLowerCase();
@@ -79,49 +80,10 @@ router.post(
   }),
 );
 
-type Account = { id: string; name: string; email: string; role: string };
-
-function profile({ id, name, email, role }: Account) {
-  return { id, name, email, role };
-}
-
-function session(user: Account) {
-  const token = jwt.sign({}, env.jwtSecret, {
-    subject: user.id,
-    expiresIn: env.jwtExpiresIn as jwt.SignOptions["expiresIn"],
-  });
-  return { token, user: profile(user) };
-}
-
-router.get(
-  "/me",
-  requireAuth,
-  asyncHandler(async (req: AuthRequest, res) => {
-    const user = await User.findById(req.userId);
-    if (!user) throw new HttpError(401, "Account unavailable.");
-    res.json({ user: profile(user) });
-  }),
-);
-
-const google = new OAuth2Client();
-
 router.post(
   "/google",
   asyncHandler(async (req, res) => {
-    const { credential } = req.body;
-    if (!env.googleClientId)
-      throw new HttpError(503, "Google login is not configured.");
-    if (typeof credential !== "string" || !credential.trim())
-      throw new HttpError(400, "Google credential required.");
-    const ticket = await google
-      .verifyIdToken({ idToken: credential, audience: env.googleClientId })
-      .catch(() => {
-        throw new HttpError(401, "Invalid Google credential.");
-      });
-    const payload = ticket.getPayload();
-    if (!payload?.sub || !payload.email || payload.email_verified !== true)
-      throw new HttpError(401, "Verified Google email required.");
-
+    const payload = await googleIdentity(req.body.credential);
     const googleSub = payload.sub;
     let user = await User.findOne({ googleSub });
     if (!user) {
@@ -152,4 +114,5 @@ router.post(
   }),
 );
 
+router.use(settings);
 export default router;

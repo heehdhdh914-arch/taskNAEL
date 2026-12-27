@@ -66,3 +66,9 @@ Set GOOGLE_CLIENT_ID on each server, including existing Render services. Registe
 Run `npm run create-admin` once per deployment database from a trusted workstation. It creates a password account with a random password and writes .admin-credentials in the project directory with mode 0600. Existing accounts and credential files are never overwritten. Transfer the password to a password manager and remove the local copy. Never send the credentials to the frontend.
 
 Run `npm test` for isolated API tests. With the credential file present, `TEST_ADMIN_DB=1 npm test` checks login and read access against the configured database and rejects an invalid Google token.
+
+## Account settings
+
+See [frontend integration](FRONTEND.md) for payloads and status codes. Password changes and global logout invalidate all previous sessions. Existing tokens are treated as version zero.
+
+Use a MongoDB replica set or sharded cluster supporting transactions for reservations and account deletion. Deletion preserves historical booking times and user IDs without the deleted user profile. To run lifecycle tests, set LOCAL_TEST_URI to a disposable local replica set URI starting with mongodb://127.0.0.1: and run npm test. A randomly named test database is created and removed. Google authentication is mocked.
