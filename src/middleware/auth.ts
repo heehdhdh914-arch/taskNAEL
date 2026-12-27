@@ -18,8 +18,12 @@ export function requireAuth(
       .status(401)
       .json({ message: "Authentication token is required." });
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
-    if (typeof payload === "string" || typeof payload.sub !== "string")
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] });
+    if (
+      typeof payload === "string" ||
+      typeof payload.sub !== "string" ||
+      !/^[a-f0-9]{24}$/i.test(payload.sub)
+    )
       throw new Error("Invalid token payload");
     req.userId = payload.sub;
     next();

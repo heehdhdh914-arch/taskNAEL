@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import "dotenv/config";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -8,8 +8,9 @@ function required(name: string): string {
 
 export const env = {
   port: Number(process.env.PORT ?? 3001),
-  mongoUri: required('MONGODB_URI'),
-  jwtSecret: required('JWT_SECRET'),
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
-  clientOrigin: process.env.CLIENT_ORIGIN ?? '*',
+  mongoUri: required("MONGODB_URI"),
+  jwtSecret: required("JWT_SECRET"),
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
+  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim(),
+  clientOrigin: process.env.CLIENT_ORIGIN ?? "*",
 };

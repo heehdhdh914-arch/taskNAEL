@@ -17,7 +17,15 @@ const userSchema = new Schema(
       trim: true,
       maxlength: 254,
     },
-    passwordHash: { type: String, required: true, select: false },
+    passwordHash: {
+      type: String,
+      required: function (): boolean {
+        return !this.googleSub;
+      },
+      select: false,
+    },
+    googleSub: { type: String, unique: true, sparse: true, immutable: true },
+    role: { type: String, enum: ["user", "admin"], default: "user" },
   },
   { timestamps: true },
 );

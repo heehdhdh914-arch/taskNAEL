@@ -18,3 +18,5 @@ services:
         value: 7d
       - key: CLIENT_ORIGIN
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        value: 15290664549-k7a51a6cf7aqos5r6h2vhijanqvv3i6i.apps.googleusercontent.com
